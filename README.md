@@ -10,6 +10,10 @@
 ![scikit-learn](https://img.shields.io/badge/scikit--learn-Pipeline-F7931E?logo=scikitlearn&logoColor=white)
 ![License](https://img.shields.io/badge/License-MIT-lightgrey)
 
+### 🌐 [Live Demo](https://spotify-tracks-audio-popularity-predictor.streamlit.app/) &nbsp;|&nbsp; 🔌 [API (Render)](https://spotify-tracks-audio-popularity-predictor.onrender.com/)
+
+> ℹ️ The Render API is on a free tier — the first request after inactivity can take ~30–60s to spin up.
+
 </div>
 
 ---
@@ -24,6 +28,7 @@
 - [Target Definition](#-target)
 - [Model](#-model)
 - [Training](#️-training)
+- [Model Performance](#-model-performance--evaluation)
 - [Getting Started](#-getting-started)
   - [Create Conda Environment](#1-create-conda-environment)
   - [Model Setup](#2-model-setup)
@@ -196,6 +201,40 @@ Training is performed in **Google Colab**. The notebook:
 
 ---
 
+## 📈 Model Performance & Evaluation
+
+### Model Comparison
+
+| Model | Accuracy | Precision (1) | Recall (1) | F1 (1) |
+|---|:---:|:---:|:---:|:---:|
+| **Logistic Regression** | 0.8004 | 0.63 | 0.39 | 0.48 |
+| **Gradient Boosting** | 0.7962 | 0.78 | 0.19 | 0.31 |
+| **Decision Tree** | 0.7941 | 0.75 | 0.19 | 0.31 |
+| **KNN** | 0.7937 | 0.62 | 0.33 | 0.43 |
+| **Random Forest** | 0.7866 | 0.90 | 0.11 | 0.20 |
+
+*(Precision/Recall/F1 shown for the **Popular (1)** class — the minority class, support 4,242 vs 13,706 for class 0.)*
+
+> ⚠️ Recall on the Popular class is weak across all models — a class-imbalance effect worth keeping in mind rather than reading off accuracy alone.
+
+### Cross-Validation — Random Forest (Final Model)
+
+5-fold cross-validation on the training set, using the Random Forest pipeline:
+
+| Fold 1 | Fold 2 | Fold 3 | Fold 4 | Fold 5 | Mean | Std |
+|:---:|:---:|:---:|:---:|:---:|:---:|:---:|
+| 0.7676 | 0.7674 | 0.7669 | 0.7674 | 0.7673 | **0.7673** | 0.0002 |
+
+> The low standard deviation (±0.0002) indicates the Random Forest pipeline's performance is stable and not overly sensitive to how the training data is split.
+
+### Confusion Matrix
+
+<!-- Replace the line below with your confusion matrix image, e.g. ![Confusion Matrix](artifacts/model/confusion_matrix.png) -->
+
+*Confusion matrix image goes here.*
+
+---
+
 ## 🚀 Getting Started
 
 ### 1. Create Conda Environment
@@ -259,25 +298,11 @@ The UI normally opens at: `http://localhost:8501`
 **Endpoint:** `POST /predict`
 
 **Example request:**
->>>>>>> 186909e46b1d0aa5f7a3b912e4a9f9cc1aa239a9
 
 ```json
 {
   "duration_ms": 210000,
   "explicit": false,
-<<<<<<< HEAD
-  "danceability": 0.65,
-  "energy": 0.8,
-  "key": 5,
-  "loudness": -5.2,
-  "mode": 1,
-  "speechiness": 0.05,
-  "acousticness": 0.02,
-  "instrumentalness": 0.0,
-  "liveness": 0.12,
-  "valence": 0.55,
-  "tempo": 120.0,
-=======
   "danceability": 0.75,
   "energy": 0.80,
   "key": 5,
@@ -289,38 +314,11 @@ The UI normally opens at: `http://localhost:8501`
   "liveness": 0.08,
   "valence": 0.70,
   "tempo": 120,
->>>>>>> 186909e46b1d0aa5f7a3b912e4a9f9cc1aa239a9
   "time_signature": 4,
   "track_genre": "pop"
 }
 ```
 
-<<<<<<< HEAD
-Response:
-
-```json
-{
-  "is_popular": true,
-  "popularity_probability": 0.81
-}
-```
-
-## Design notes
-
-- All preprocessing logic (dropping ID columns, encoding `explicit`,
-  label-encoding `track_genre`) lives in `src/preprocessing.py` so training
-  and inference use exactly the same transformation — this was previously
-  duplicated/implicit in the notebook and is the most common source of
-  train/serve skew.
-- The trained artifact is a single `sklearn.Pipeline` (scaler + classifier)
-  saved with `joblib`, plus a separately saved `LabelEncoder` for
-  `track_genre` and a `metadata.json` recording feature order, metrics, and
-  training date — so the API can validate/rebuild inputs safely and you can
-  audit what's deployed.
-- Config (paths, hyperparameter grid, test size, etc.) is centralized in
-  `config/config.yaml` instead of being hardcoded, so retraining behavior
-  can change without touching code.
-=======
 ---
 
 ## 🧪 Running Tests
@@ -414,4 +412,3 @@ flowchart LR
     I --> J[Streamlit]
     J --> K[User Prediction]
 ```
->>>>>>> 186909e46b1d0aa5f7a3b912e4a9f9cc1aa239a9

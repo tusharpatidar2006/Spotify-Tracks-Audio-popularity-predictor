@@ -672,7 +672,23 @@ if predict_clicked:
     }
 
     try:
-        response = requests.post("http://127.0.0.1:8000/predict", json=payload)
+        import requests
+        import streamlit as st
+
+        # FastAPI URL
+        API_URL = st.secrets.get(
+            "API_URL",
+            "https://spotify-tracks-audio-popularity-predictor.onrender.com/"
+        )
+
+        response = requests.post(
+            f"{API_URL}/predict",
+            json=payload,
+            timeout=30
+        )
+
+        response.raise_for_status()
+
         result = response.json()
         probability = result["probability"] * 100
 
