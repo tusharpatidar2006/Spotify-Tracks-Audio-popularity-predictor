@@ -1,387 +1,375 @@
-🎵 Spotify Track Popularity Predictor
+<div align="center">
 
-A production-style machine learning application that predicts whether a Spotify track is likely to be popular using a trained Scikit-learn pipeline, FastAPI backend, and Streamlit UI.
+# 🎧 Spotify Track Popularity Predictor
 
-📌 Project Overview
+**A production-style machine learning application that predicts whether a Spotify track is likely to be popular — powered by a trained Scikit-learn pipeline, a FastAPI backend, and a Streamlit UI.**
 
-The application predicts whether a Spotify track is likely to be popular from audio characteristics.
+![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi&logoColor=white)
+![Streamlit](https://img.shields.io/badge/Streamlit-UI-FF4B4B?logo=streamlit&logoColor=white)
+![scikit-learn](https://img.shields.io/badge/scikit--learn-Pipeline-F7931E?logo=scikitlearn&logoColor=white)
+![License](https://img.shields.io/badge/License-MIT-lightgrey)
 
-Prediction:
+</div>
 
-0 = Not Popular
+---
 
-1 = Popular
+## 📋 Table of Contents
 
-The API also returns the model probability.
+- [Project Overview](#-project-overview)
+- [Architecture](#️-architecture)
+- [Project Structure](#-project-structure)
+- [ML Pipeline](#-ml-pipeline)
+- [User-Friendly Input Names](#-user-friendly-input-names)
+- [Target Definition](#-target)
+- [Model](#-model)
+- [Training](#️-training)
+- [Getting Started](#-getting-started)
+  - [Create Conda Environment](#1-create-conda-environment)
+  - [Model Setup](#2-model-setup)
+  - [Verify Model](#3-verify-model)
+  - [Run FastAPI](#4-run-fastapi)
+  - [Run Streamlit](#5-run-streamlit)
+- [Prediction API](#-prediction-api)
+- [Running Tests](#-running-tests)
+- [Common Problems](#️-common-problems)
+- [Data](#-data)
+- [Configuration](#-configuration)
+- [Development Workflow](#-development-workflow)
+- [Production Notes](#-production-notes)
+- [Project Summary](#-project-summary)
 
-🏗️ Architecture
+---
 
-User
+## 📌 Project Overview
 
-  ↓
+The application predicts whether a Spotify track is likely to be **popular**, based on its audio characteristics.
 
-Streamlit UI
+| Output | Meaning |
+|:---:|---|
+| `0` | Not Popular |
+| `1` | Popular |
 
-  ↓
+The API also returns the model's predicted **probability** alongside the classification.
 
-FastAPI Backend
+---
 
-  ↓
+## 🏗️ Architecture
 
-Predictor Service
+```mermaid
+flowchart TD
+    A[👤 User] --> B[🎨 Streamlit UI]
+    B --> C[⚡ FastAPI Backend]
+    C --> D[🧠 Predictor Service]
+    D --> E[(📦 spotify_model.pkl)]
+    E --> F[🔮 Prediction]
+```
 
-  ↓
+---
 
-spotify_model.pkl
+## 📁 Project Structure
 
-  ↓
-
-Prediction
-
-📁 Project Structure
-
+```
 spotify-popularity-predictor/
-
 ├── .github/
-
 ├── app/
-
 │   ├── api/
-
 │   │   ├── __init__.py
-
 │   │   └── routes.py
-
 │   ├── core/
-
 │   │   ├── __init__.py
-
 │   │   └── config.py
-
 │   ├── services/
-
 │   │   ├── __init__.py
-
 │   │   └── predictor.py
-
 │   └── main.py
-
 ├── artifacts/
-
 │   └── model/
-
 │       └── spotify_model.pkl
-
 ├── config/
-
 │   └── config.yaml
-
 ├── data/
-
 │   ├── raw/
-
 │   ├── interim/
-
 │   └── processed/
-
 ├── notebooks/
-
 │   └── spotify_model_training_production.ipynb
-
 ├── streamlit/
-
 │   ├── app.py
-
 │   └── assets/
-
 ├── tests/
-
 │   ├── __init__.py
-
 │   ├── test_api.py
-
 │   └── test_predictor.py
-
 ├── training/
-
 │   ├── __init__.py
-
 │   ├── preprocessing.py
-
 │   ├── train.py
-
 │   └── evaluate.py
-
 ├── .gitignore
-
 ├── README.md
-
 ├── requirements.txt
-
 └── run.py
+```
 
-🧠 ML Pipeline
+---
 
-The saved Scikit-learn Pipeline contains preprocessing and the trained classifier together.
+## 🧠 ML Pipeline
 
-Numerical features → StandardScaler
+The saved **Scikit-learn Pipeline** bundles preprocessing and the trained classifier together:
 
-Categorical features → OneHotEncoder
+| Stage | Technique |
+|---|---|
+| Numerical features | `StandardScaler` |
+| Categorical features | `OneHotEncoder` |
+| Final classifier | `RandomForestClassifier` |
 
-Final classifier → RandomForestClassifier
+> Keeping preprocessing inside the saved pipeline prevents training/serving feature mismatches.
 
-Keeping preprocessing inside the saved pipeline prevents training/serving feature mismatches.
+---
 
-🔑 User-Friendly Input Names
+## 🔑 User-Friendly Input Names
 
-duration_ms → Song Length
+Raw feature names are mapped to friendlier labels for the UI:
 
-explicit → Explicit Content
+| Raw Feature | Friendly Name |
+|---|---|
+| `duration_ms` | Song Length |
+| `explicit` | Explicit Content |
+| `danceability` | Dance Vibe |
+| `energy` | Energy Level |
+| `key` | Musical Key |
+| `loudness` | Sound Strength |
+| `mode` | Musical Mode |
+| `speechiness` | Vocal/Rap Presence |
+| `acousticness` | Acoustic Feel |
+| `instrumentalness` | Instrumental Level |
+| `liveness` | Live Performance Feel |
+| `valence` | Mood Score |
+| `tempo` | Song Speed |
+| `time_signature` | Beat Structure |
+| `track_genre` | Music Genre |
 
-danceability → Dance Vibe
+---
 
-energy → Energy Level
+## 🎯 Target
 
-key → Musical Key
+| Condition | Label |
+|---|:---:|
+| Popularity ≥ 50 | Popular (`1`) |
+| Popularity < 50 | Not Popular (`0`) |
 
-loudness → Sound Strength
+---
 
-mode → Musical Mode
+## 🤖 Model
 
-speechiness → Vocal/Rap Presence
+Candidate classifiers evaluated during training:
 
-acousticness → Acoustic Feel
+- Logistic Regression
+- Decision Tree
+- Random Forest
+- KNN
+- Gradient Boosting
 
-instrumentalness → Instrumental Level
+The final tuned **Random Forest** model is saved as:
 
-liveness → Live Performance Feel
-
-valence → Mood Score
-
-tempo → Song Speed
-
-time_signature → Beat Structure
-
-track_genre → Music Genre
-
-🎯 Target
-
-Popularity >= 50 → Popular (1)
-
-Popularity < 50 → Not Popular (0)
-
-🤖 Model
-
-Candidate classifiers include Logistic Regression, Decision Tree, Random Forest, KNN, and Gradient Boosting.
-
-The final Random Forest model is tuned and saved as:
-
+```
 artifacts/model/spotify_model.pkl
+```
 
-☁️ Training
+---
 
-Training is performed in Google Colab. The notebook loads and cleans the dataset, creates the target,
+## ☁️ Training
 
-splits the data, builds preprocessing, trains and compares models, tunes the final model, evaluates it,
+Training is performed in **Google Colab**. The notebook:
 
-and saves spotify_model.pkl.
+1. Loads and cleans the dataset
+2. Creates the target variable
+3. Splits the data
+4. Builds preprocessing
+5. Trains and compares models
+6. Tunes the final model
+7. Evaluates it
+8. Saves `spotify_model.pkl`
 
-The local application does not need to retrain the model.
+> ℹ️ The local application does **not** need to retrain the model.
 
-🐍 Create Conda Environment
+---
 
+## 🚀 Getting Started
+
+### 1. Create Conda Environment
+
+```bash
 conda create -n spotify-ml python=3.11
-
 conda activate spotify-ml
-
 cd E:\ML-projects\spotify-tracks-audio-features\spotify-popularity-predictor
-
 pip install -r requirements.txt
+```
 
-💾 Model Setup
+### 2. Model Setup
 
 After training in Google Colab, place the downloaded model here:
 
+```
 artifacts/model/spotify_model.pkl
+```
 
 The local application loads this artifact and does not retrain the model.
 
-🔍 Verify Model
+### 3. Verify Model
 
+```bash
 python -c "from app.services.predictor import predictor; print(type(predictor.model))"
+```
 
-Expected:
+**Expected output:**
 
+```
 <class 'sklearn.pipeline.Pipeline'>
+```
 
-🚀 Run FastAPI
+### 4. Run FastAPI
 
+```bash
 conda activate spotify-ml
-
 uvicorn app.main:app --reload
+```
 
-Backend:
+| Resource | URL |
+|---|---|
+| Backend | http://127.0.0.1:8000 |
+| Swagger Docs | http://127.0.0.1:8000/docs |
 
-http://127.0.0.1:8000
+### 5. Run Streamlit
 
-Swagger documentation:
+Open a **second terminal**:
 
-http://127.0.0.1:8000/docs
-
-🔮 Prediction API
-
-Endpoint:
-
-POST /predict
-
-Example request:
-
-{
-
-  "duration_ms": 210000,
-
-  "explicit": false,
-
-  "danceability": 0.75,
-
-  "energy": 0.80,
-
-  "key": 5,
-
-  "loudness": -5.2,
-
-  "mode": 1,
-
-  "speechiness": 0.04,
-
-  "acousticness": 0.10,
-
-  "instrumentalness": 0.00,
-
-  "liveness": 0.08,
-
-  "valence": 0.70,
-
-  "tempo": 120,
-
-  "time_signature": 4,
-
-  "track_genre": "pop"
-
-}
-
-🎨 Run Streamlit
-
-Open a second terminal:
-
+```bash
 conda activate spotify-ml
-
 streamlit run streamlit/app.py
+```
 
-The UI normally opens at:
+The UI normally opens at: `http://localhost:8501`
 
-http://localhost:8501
+---
 
-🧪 Run Tests
+## 🔮 Prediction API
 
+**Endpoint:** `POST /predict`
+
+**Example request:**
+
+```json
+{
+  "duration_ms": 210000,
+  "explicit": false,
+  "danceability": 0.75,
+  "energy": 0.80,
+  "key": 5,
+  "loudness": -5.2,
+  "mode": 1,
+  "speechiness": 0.04,
+  "acousticness": 0.10,
+  "instrumentalness": 0.00,
+  "liveness": 0.08,
+  "valence": 0.70,
+  "tempo": 120,
+  "time_signature": 4,
+  "track_genre": "pop"
+}
+```
+
+---
+
+## 🧪 Running Tests
+
+```bash
 pytest tests -v
+```
 
-Tests should cover model loading, prediction methods, prediction output,
+Tests should cover:
 
-health checks, and the prediction endpoint.
+- ✅ Model loading
+- ✅ Prediction methods
+- ✅ Prediction output
+- ✅ Health checks
+- ✅ The prediction endpoint
 
-⚠️ Common Problems
+---
 
-Model not found:
+## ⚠️ Common Problems
 
-Verify artifacts/model/spotify_model.pkl exists.
+| Problem | Solution |
+|---|---|
+| **Model not found** | Verify `artifacts/model/spotify_model.pkl` exists. |
+| **Scikit-learn compatibility error** | Use the same Scikit-learn version used to train the pickle artifact. |
+| **FastAPI connection error** | Start `uvicorn` before using Streamlit. |
+| **Feature mismatch** | Send original features such as `track_genre="pop"`. Do not manually create `track_genre_enc` — the saved pipeline performs categorical encoding. |
 
-Scikit-learn compatibility error:
+---
 
-Use the same Scikit-learn version used to train the pickle artifact.
-
-FastAPI connection error:
-
-Start uvicorn before using Streamlit.
-
-Feature mismatch:
-
-Send original features such as track_genre="pop". Do not manually create
-
-track_genre_enc because the saved pipeline performs categorical encoding.
-
-📊 Data
+## 📊 Data
 
 Training data can be organized under:
 
+```
 data/raw/
-
 data/interim/
-
 data/processed/
+```
 
-The production prediction service does not need the training CSV.
+> ℹ️ The production prediction service does not need the training CSV — it only needs the trained model artifact.
 
-It only needs the trained model artifact.
+---
 
-📝 Configuration
+## 📝 Configuration
 
-Example config/config.yaml:
+Example `config/config.yaml`:
 
+```yaml
 model:
-
   artifact_path: artifacts/model/spotify_model.pkl
+```
 
-🔄 Development Workflow
+---
 
-Google Colab
+## 🔄 Development Workflow
 
-→ Train
+```mermaid
+flowchart LR
+    A[Google Colab] --> B[Train]
+    B --> C[Evaluate]
+    C --> D[Save spotify_model.pkl]
+    D --> E[Replace local artifact]
+    E --> F[Run tests]
+    F --> G[Start FastAPI]
+    G --> H[Test /predict]
+    H --> I[Start Streamlit]
+    I --> J[Test UI]
+```
 
-→ Evaluate
+---
 
-→ Save spotify_model.pkl
+## 🔐 Production Notes
 
-→ Replace local artifact
+- 🚫 Do not commit API keys, credentials, `.env` files, or `kaggle.json`.
+- 📌 Pin the exact training dependency versions in `requirements.txt` — especially **Scikit-learn** — when producing the final model artifact.
 
-→ Run tests
+---
 
-→ Start FastAPI
+## 📌 Project Summary
 
-→ Test /predict
-
-→ Start Streamlit
-
-→ Test UI
-
-🔐 Production Notes
-
-Do not commit API keys, credentials, .env files, or kaggle.json.
-
-Pin the exact training dependency versions in requirements.txt,
-
-especially Scikit-learn, when producing the final model artifact.
-
-📌 Project Summary
-
-Dataset
-
-→ Data Cleaning
-
-→ Feature Engineering
-
-→ Model Training
-
-→ Model Evaluation
-
-→ Hyperparameter Tuning
-
-→ Production Pipeline
-
-→ spotify_model.pkl
-
-→ FastAPI
-
-→ Streamlit
-
-→ User Prediction
+```mermaid
+flowchart LR
+    A[Dataset] --> B[Data Cleaning]
+    B --> C[Feature Engineering]
+    C --> D[Model Training]
+    D --> E[Model Evaluation]
+    E --> F[Hyperparameter Tuning]
+    F --> G[Production Pipeline]
+    G --> H[spotify_model.pkl]
+    H --> I[FastAPI]
+    I --> J[Streamlit]
+    J --> K[User Prediction]
+```
